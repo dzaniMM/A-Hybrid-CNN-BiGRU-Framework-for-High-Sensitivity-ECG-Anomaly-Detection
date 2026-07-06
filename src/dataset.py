@@ -1,7 +1,7 @@
 import torch
 import pandas as pd
 import numpy as np
-from torch.utils.data import Dataset, DataLoader
+from torch.utils.data import Dataset
 from sklearn.utils import resample
 
 class MITBIHDataset(Dataset):
