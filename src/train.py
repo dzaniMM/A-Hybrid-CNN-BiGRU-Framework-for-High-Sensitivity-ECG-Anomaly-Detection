@@ -114,7 +114,7 @@ def run_training(model, train_loader, test_loader, epochs, lr, device, criterion
         f1_f = f1_po_klasama[3]
         f1_q = f1_po_klasama[4]
         
-        trenutni_custom_f1 = (f1_s + 2 * f1_v + 3 * f1_f + f1_q) / 6.0
+        trenutni_custom_f1 = (2*f1_s + 4 * f1_v + 4 * f1_f + f1_q) / 11.0
         
         # Računamo i standardni macro za logove (čisto da imaš uvid)
         standardni_macro_f1 = f1_score(all_labels, all_preds, labels=[1, 2, 3, 4], average='macro', zero_division=0)
@@ -128,8 +128,8 @@ def run_training(model, train_loader, test_loader, epochs, lr, device, criterion
         print(f"Custom F1 (Ponderisano za V i F): {trenutni_custom_f1:.4f} [Standardni Macro: {standardni_macro_f1:.4f}]")
         
         # Čuvanje na osnovu našeg pooštrenog kriterijuma
-        if trenutni_custom_f1 > best_custom_f1:
-            best_custom_f1 = trenutni_custom_f1
+        if standardni_macro_f1 > best_custom_f1:
+            best_custom_f1 = standardni_macro_f1
             
             os.makedirs("checkpoints", exist_ok=True) 
             putanja_za_cuvanje = os.path.join("checkpoints", filename)

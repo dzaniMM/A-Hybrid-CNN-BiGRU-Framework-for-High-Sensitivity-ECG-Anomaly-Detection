@@ -1,63 +1,74 @@
-import torch
 import os
+import torch
+import pandas as pd
 from torch.utils.data import DataLoader
 from src.dataset import MITBIHDataset
-# Uvozimo sve tri arhitekture koje imaš u src/models.py
 from src.models import MITBIHNet, MITBIH_CNN_GRU, MITBIH_BiGRU_Max
 from src.utils import generate_evaluation_report
 
 def main():
     device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
-    print(f"Pokrećem automatsku evaluaciju svih modela na uređaju: {device}\n")
+    print(f"--- SVEOBUHVATNA EVALUACIJA SVIH 6 MODELA NA ČISTOM TEST SETU ---")
+    print(f"-> Aktivni uređaj za testiranje: {device}\n")
     
-    # 1. Učitavanje kompletnog test seta (svih 21.892 uzoraka)
-    test_dataset = MITBIHDataset("data/mitbih_test.csv", is_train=False)
+    # 1. Učitavanje kompletnog, netaknutog test seta (svih 21.892 uzoraka)
+    csv_test_path = "data/mitbih_test.csv"
+    if not os.path.exists(csv_test_path):
+        raise FileNotFoundError(f"Greška: Ne mogu da pronađem {csv_test_path}. Proveri putanju!")
+        
+    print(f"-> Učitavam test fajl sa diska: {csv_test_path}...")
+    raw_test_df = pd.read_csv(csv_test_path, header=None)
+    
+    # Prosleđujemo DataFrame, is_train=False garantuje da NEMA oversampling-a/balansiranja test seta
+    test_dataset = MITBIHDataset(raw_test_df, is_train=False)
     test_loader = DataLoader(test_dataset, batch_size=256, shuffle=False)
-    print(f"-> Uspešno učitano {len(test_dataset)} test uzoraka.\n")
+    print(f"-> Uspešno učitano {len(test_dataset)} autentičnih test uzoraka.\n")
     
-
-
-
-    # 2. Pravimo listu svih modela koje želimo da testiramo
-    lista_modela = [
-        MITBIHNet().to(device),
-        MITBIH_CNN_GRU(hidden_size=64, num_layers=1).to(device),
-        MITBIH_BiGRU_Max(hidden_size=64, num_layers=1).to(device)
-    ]
+    # 2. Definišemo dve vrste gubitka pod kojima su modeli trenirani
+    konfiguracije_lossa = ["CrossEntropy", "FocalLoss"]
     
-    # Naši medicinski Softmax pragovi za opasne klase
-    PRAG_V = 0.12
-    PRAG_F = 0.25
+    # Pomoćna funkcija za sveže instanciranje modela pre učitavanja težina
+    def uzmi_sveze_modele():
+        return [
+            MITBIHNet().to(device),
+            MITBIH_CNN_GRU(hidden_size=64, num_layers=1).to(device),
+            MITBIH_BiGRU_Max(hidden_size=64, num_layers=1).to(device)
+        ]
     
-    # 3. Automatska petlja koja prolazi kroz svaki model redom
-    for model in lista_modela:
-        model_name = model.__class__.__name__
-        # Tražimo specifičan .pth fajl za ovaj model (npr. best_MITBIH_BiGRU_Max.pth)
-        tezine_path = f"checkpoints/best_{model_name}.pth"
-        
-        print("=" * 65)
-        print(f" ELEKTROKARDIOGRAMSKO TESTIRANJE ZA MODEL: {model_name}")
-        print("=" * 65)
-        
-        # Ako za neki model još nisi završio trening, kôd ga elegantno preskače i ide na sledeći
-        if not os.path.exists(tezine_path):
-            print(f"Preskačem: Fajl sa težinama '{tezine_path}' ne postoji.\n")
-            continue
+    # 3. Dvostruka petlja koja prolazi kroz sve kombinacije i radi evaluaciju
+    for loss_name in konfiguracije_lossa:
+        for model in uzmi_sveze_modele():
+            model_name = model.__class__.__name__
             
-        # Učitavamo težine specifične za tu arhitekturu
-        model.load_state_dict(torch.load(tezine_path, map_location=device))
-        
-        print(f"-> Težine uspešno povučene iz: {tezine_path}")
-        print("-> Pokrećem klasifikaciju sa hirurškim Softmax pragovima...")
-        
-        # Pozivamo tvoju funkciju iz utils.py koja crta matricu i štampa classification report
-        generate_evaluation_report(
-            model=model, 
-            dataloader=test_loader, 
-            device=device
-        )
-        
-        print("\n" + "_"*65 + "\n")
+            # Tražimo specifičan fajl sa težinama (npr. best_MITBIH_BiGRU_Max_FocalLoss.pth)
+            tezine_path = f"checkpoints/best_{model_name}_{loss_name}.pth"
+            
+            print("=" * 75)
+            print(f" ELEKTROKARDIOGRAMSKO TESTIRANJE: {model_name} | Trening Loss: {loss_name}")
+            print("=" * 75)
+            
+            # Ako neka kombinacija nije završila trening, kôd je elegantno preskače
+            if not os.path.exists(tezine_path):
+                print(f"Preskačem: Fajl sa težinama '{tezine_path}' ne postoji u checkpoints/.\n")
+                continue
+                
+            # Učitavamo težine specifične za tu arhitekturu i taj loss
+            model.load_state_dict(torch.load(tezine_path, map_location=device))
+            print(f"-> Težine uspešno povučene iz: {tezine_path}")
+            print("-> Pokrećem standardnu Argmax klasifikaciju na nepoznatim pacijentima...")
+            
+            # Pozivamo tvoju funkciju iz utils.py za izveštaj i matricu konfuzije
+            # PREPORUKA: Ako tvoja funkcija čuva sliku matrice, bilo bi dobro da joj unutar utils.py 
+            # dodaš i loss_name u naziv slike (npr. f"matrix_{model_name}_{loss_name}.png") 
+            # kako ti slike ne bi prebrisale jedna drugu!
+            generate_evaluation_report(
+                model=model, 
+                dataloader=test_loader, 
+                device=device,
+                loss_name=loss_name
+            )
+            
+            print("\n" + "_"*75 + "\n")
 
 if __name__ == "__main__":
     main()
