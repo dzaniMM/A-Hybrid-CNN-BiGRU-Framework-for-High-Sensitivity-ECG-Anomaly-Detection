@@ -30,8 +30,8 @@ def main():
     # Pomoćna funkcija za sveže instanciranje modela pre učitavanja težina
     def uzmi_sveze_modele():
         return [
-            MITBIHNet().to(device),
-            MITBIH_CNN_GRU(hidden_size=64, num_layers=1).to(device),
+            #MITBIHNet().to(device),
+            #MITBIH_CNN_GRU(hidden_size=64, num_layers=1).to(device),
             MITBIH_BiGRU_Max(hidden_size=64, num_layers=1).to(device)
         ]
     

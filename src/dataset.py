@@ -16,6 +16,7 @@ class MITBIHDataset(Dataset):
         # Pravimo kopiju da ne bismo menjali originalni DataFrame u memoriji
         df = df_input.copy()
         
+
         if is_train:
             print("-> Pokrećem balansiranje klasa za trening set...")
             df_balanced = pd.DataFrame()
@@ -45,11 +46,10 @@ class MITBIHDataset(Dataset):
         
         # PyTorch 1D CNN i RNN/BiGRU slojevi očekuju ulaz u obliku:
         # (batch_size, channels, sequence_length)
-        # Pošto naš EKG ima samo 1 kanal (jedan odvod), dodajemo tu dimenziju -> (N, 1, 187)
         self.X = self.X[:, np.newaxis, :]
 
     def __len__(self):
-        """Vraća ukupan broj uzoraka u ovom datasetu."""
+
         return len(self.X)
 
     def __getitem__(self, idx):

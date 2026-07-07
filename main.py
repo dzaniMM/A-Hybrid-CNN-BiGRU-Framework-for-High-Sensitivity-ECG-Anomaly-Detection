@@ -14,7 +14,7 @@ from src.models import FocalLoss
 def main():
     # 1. Podešavanje uređaja za trening (Grafička karta ili Procesor)
     device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
-    print(f"--- SVEOBUHVATNI TRENING SVIH MODELA I FUNKCIJA GUBITKA ---")
+
     print(f"-> Aktivni uređaj za trening: {device}\n")
     
     # Zajednički hiperparametri
@@ -30,7 +30,7 @@ def main():
     print("-> Učitavam sirovi mitbih_train.csv...")
     raw_df = pd.read_csv(csv_train_path, header=None)
     
-    # 3. Hirurško cepanje na Trening (85%) i Validaciju (15%) PRE bilo kakvog oversampling-a
+    # 3. Cepanje na Trening (85%) i Validaciju (15%) 
     train_df, val_df = train_test_split(
         raw_df, 
         test_size=0.15, 
@@ -38,7 +38,7 @@ def main():
         stratify=raw_df[187]
     )
     
-    # 4. Pametno i ispravno balansiranje validacije (Undersampling većinske klase N)
+    # Balansiranje validacije
     val_class_n = val_df[val_df[187] == 0]
     val_other_classes = val_df[val_df[187] != 0]
     val_class_n_sampled = val_class_n.sample(n=2500, random_state=42)
@@ -46,9 +46,10 @@ def main():
     val_df_balanced = pd.concat([val_class_n_sampled, val_other_classes])
     val_df_final = val_df_balanced.sample(frac=1, random_state=42).reset_index(drop=True)
     
-    # 5. Kreiranje PyTorch Dataset i DataLoader objekata
-    # PRIVREMENI EKSPERIMENT: Isključujemo dupliranje na treningu
-    train_dataset = MITBIHDataset(train_df, is_train=False) # Promenjeno sa True na False
+
+
+    #Isključujemo dupliranje na treningu
+    train_dataset = MITBIHDataset(train_df, is_train=False) 
     val_dataset = MITBIHDataset(val_df_final, is_train=False)
         
     train_loader = DataLoader(train_dataset, batch_size=BATCH_SIZE, shuffle=True)
@@ -56,9 +57,7 @@ def main():
     
     print(f"-> Podaci spremni. Balansirani trening set: {len(train_dataset)} | Čista validacija: {len(val_df_final)}\n")
     
-    # =======================================================================
-    # 6. DEFINISANJE STRUKTURE ZA AUTOMATSKU PETLJU
-    # =======================================================================
+   
     # Pomoćna funkcija koja instancira sveže modele za svaku novu konfiguraciju gubitka
     def uzmi_modele():
         return [
@@ -67,11 +66,11 @@ def main():
             MITBIH_BiGRU_Max(hidden_size=64, num_layers=1).to(device)
         ]
         
-    # Definišemo dve vrste loss funkcija. Focal Loss koristi alpha=None (bez težina) i gamma=1
+    # Definišemo dve vrste loss funkcija
     alpha_weights = torch.tensor([0.5, 4.0, 2.5, 8.5, 2.5]).to(device)
     funkcije_gubitka = [
-        #{"naziv": "CrossEntropy", "loss_fn": nn.CrossEntropyLoss()},
-        {"naziv": "FocalLoss", "loss_fn": FocalLoss(alpha=alpha_weights, gamma=2, reduction='mean')}
+        {"naziv": "CrossEntropy", "loss_fn": nn.CrossEntropyLoss()},
+        {"naziv": "FocalLoss", "loss_fn": FocalLoss(alpha=alpha_weights, gamma=1, reduction='mean')}
     ]
     
 
@@ -90,7 +89,7 @@ def main():
             print(f" STARTUJEM EKSPERIMENT: {model_name} | Funkcija gubitka: {loss_name}")
             print("="*75)
             
-            # Tvoj optimizator sa weight_decay=2e-4 za uspešnu regularizaciju i kontrolu BiGRU težina
+            # Optimizator sa weight_decay=2e-4 za uspešnu regularizaciju i kontrolu BiGRU težina
             optimizer = torch.optim.Adam(
                 model.parameters(), 
                 lr=LEARNING_RATE, 
@@ -108,7 +107,7 @@ def main():
             run_training(
                 model=model,
                 train_loader=train_loader,
-                test_loader=val_loader,  # Validacija glumi nezavisnog sudiju za čuvanje modela
+                test_loader=val_loader,  
                 epochs=EPOCHS,
                 lr=LEARNING_RATE,
                 device=device,
@@ -116,9 +115,7 @@ def main():
                 optimizer=optimizer,
                 scheduler=scheduler
             )
-            
-            # Pošto run_training automatski čuva model kao f"best_{model_name}.pth",
-            # preimenovaćemo ga odmah na kraju treninga u naš specifični naziv kako bismo sačuvali svih 6 kombinacija!
+
             stara_putanja = os.path.join("checkpoints", f"best_{model_name}.pth")
             nova_putanja = os.path.join("checkpoints", filename)
             
@@ -129,7 +126,7 @@ def main():
                 print(f"-> Uspešno konfigurisan i diferenciran fajl: checkpoints/{filename}")
 
     print("\n" + "#"*80)
-    print(" SVEOBUHVATNI MATRIX EKSPERIMENT ZAVRŠEN! SAČUVANO JE SVIH 6 MODELA.")
+    print("SAČUVANI SU ISTRENIRANI MODELI")
     print("#"*80)
 
 if __name__ == "__main__":
