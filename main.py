@@ -35,13 +35,13 @@ def main():
     print(f"Test set spreman: {len(test_dataset)} uzoraka")
     
     # 4. Inicijalizacija modela CNN
-    #model = MITBIHNet().to(device)
+    model = MITBIHNet().to(device)
     
     # model CNN + GRU
     #model = MITBIH_CNN_GRU(hidden_size=64, num_layers=1).to(device) 
 
     #model CNN + BiGRU
-    model = MITBIH_BiGRU_Max(hidden_size=64, num_layers=1).to(device)
+    #model = MITBIH_BiGRU_Max(hidden_size=64, num_layers=1).to(device)
 
     
     #Obicne tezine
@@ -52,17 +52,14 @@ def main():
 #     # optimizer = torch.optim.Adam(model.parameters(), lr=0.001, weight_decay=1e-4)
 
 #     #Focal looss
-    alpha_weights = torch.tensor([0.5, 4.0, 2.5, 8.5, 2.5]).to(device)
+    #alpha_weights = torch.tensor([0.5, 4.0, 2.5, 8.5, 2.5]).to(device)
     
 #     # Inicijalizujemo Focal Loss sa gamma=2.0
-    criterion = FocalLoss(alpha=alpha_weights, gamma=1, reduction='mean')
+    #criterion = FocalLoss(alpha=alpha_weights, gamma=2, reduction='mean')
 
 
     optimizer = torch.optim.Adam(model.parameters(), lr=0.0005, weight_decay=2e-4)
 
-    # NOVO: Glatko kosinusno smanjivanje (Cosine Annealing)
-    # T_max je ukupan broj epoha (30), nakon kojih LR dostiže svoj minimum (eta_min)
-    scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=EPOCHS, eta_min=1e-6)
 
     # Pokretanje treninga
     run_training(
@@ -72,9 +69,9 @@ def main():
         epochs=EPOCHS,
         lr=LEARNING_RATE,
         device=device,
-        criterion=criterion,
+        #criterion=criterion,
         optimizer=optimizer,
-        scheduler=scheduler  # Prosleđujemo kosinusni scheduler
+
     )
 
 def set_seed(seed=42):
