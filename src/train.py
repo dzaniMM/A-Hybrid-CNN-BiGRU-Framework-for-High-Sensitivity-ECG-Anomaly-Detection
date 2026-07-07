@@ -28,7 +28,7 @@ def train_epoch(model, dataloader, criterion, optimizer, device, scheduler=None)
         loss.backward()
         optimizer.step()
         
-        # NOVO: Ako koristimo CyclicLR scheduler, on mora da napravi korak nakon svakog batch-a!
+        
         if scheduler is not None:
             scheduler.step()
         
@@ -75,7 +75,6 @@ def run_training(model, train_loader, test_loader, epochs, lr, device, criterion
     if optimizer is None:
         optimizer = torch.optim.Adam(model.parameters(), lr=lr)
         
-    # Stari ReduceLROnPlateau je uklonjen jer CyclicLR u potpunosti preuzima kontrolu nad adaptivnim učenjem.
     
     # Pratimo naš modifikovani F1-score za aritmije
     best_custom_f1 = 0.0
@@ -114,7 +113,7 @@ def run_training(model, train_loader, test_loader, epochs, lr, device, criterion
         f1_f = f1_po_klasama[3]
         f1_q = f1_po_klasama[4]
         
-        trenutni_custom_f1 = (2*f1_s + 4 * f1_v + 4 * f1_f + f1_q) / 11.0
+  
         
         # Računamo i standardni macro za logove (čisto da imaš uvid)
         standardni_macro_f1 = f1_score(all_labels, all_preds, labels=[1, 2, 3, 4], average='macro', zero_division=0)
@@ -125,7 +124,6 @@ def run_training(model, train_loader, test_loader, epochs, lr, device, criterion
         print(f"Trening - Gubitak: {train_loss:.4f}, Tačnost: {train_acc:.2f}%, Trenutni LR: {trenutni_lr:.6f}")
         print(f"Test     - Gubitak: {test_loss:.4f}, Tačnost: {test_acc:.2f}%")
         print(f"F1 po klasama -> S: {f1_s:.4f} | V (Kritična): {f1_v:.4f} | F (Fusion): {f1_f:.4f} | Q: {f1_q:.4f}")
-        print(f"Custom F1 (Ponderisano za V i F): {trenutni_custom_f1:.4f} [Standardni Macro: {standardni_macro_f1:.4f}]")
         
         # Čuvanje na osnovu našeg pooštrenog kriterijuma
         if standardni_macro_f1 > best_custom_f1:
