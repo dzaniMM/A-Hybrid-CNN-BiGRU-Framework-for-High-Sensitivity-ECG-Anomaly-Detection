@@ -5,44 +5,36 @@ import matplotlib.pyplot as plt
 from sklearn.metrics import classification_report, confusion_matrix
 
 def generate_evaluation_report(model, dataloader, device, loss_name="Standard"):
-    """
-    Standardna evaluacija modela (argmax) sa automatskim čuvanjem 
-    slike matrice konfuzije za svaku arhitekturu i svaku funkciju gubitka.
-    """
-
     model.eval()
     all_preds = []
     all_targets = []
     model_name = model.__class__.__name__
-    
+
     with torch.no_grad():
         for inputs, targets in dataloader:
             inputs = inputs.to(device)
             outputs = model(inputs)
-            
-            # Standardni argmax bez ikakvih pragova
             _, predicted = outputs.max(1)
-            
+
             all_preds.extend(predicted.detach().cpu().numpy())
             all_targets.extend(targets.numpy())
-            
+
     all_preds = np.array(all_preds)
     all_targets = np.array(all_targets)
-    
+
     klase = ['N', 'S', 'V', 'F', 'Q']
     print(f"\n=== CLASSIFICATION REPORT FOR {model_name} ({loss_name}) ===")
     print(classification_report(all_targets, all_preds, target_names=klase, zero_division=0))
-    
+
     cm = confusion_matrix(all_targets, all_preds, labels=[0, 1, 2, 3, 4])
-    
-    plt.close('all') 
+
+    plt.close('all')
     fig, ax = plt.subplots(figsize=(6, 5))
     im = ax.imshow(cm, interpolation='nearest', cmap=plt.cm.Blues)
-    
 
     ax.set_title(f'Matrica konfuzije: {model_name}\n(Gubitak: {loss_name} | Standardni Argmax)')
     fig.colorbar(im, ax=ax)
-    
+
     tick_marks = np.arange(len(klase))
     ax.set_xticks(tick_marks)
     ax.set_xticklabels(klase)

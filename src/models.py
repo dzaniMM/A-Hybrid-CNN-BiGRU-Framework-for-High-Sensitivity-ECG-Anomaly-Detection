@@ -10,8 +10,7 @@ class ResidualBlock1D(nn.Module):
         self.relu = nn.ReLU()
         self.conv2 = nn.Conv1d(out_channels, out_channels, kernel_size=5, stride=1, padding=2, bias=False)
         self.bn2 = nn.BatchNorm1d(out_channels)
-        
-        # Ako se broj kanala ili dimenzija menja, prilagođavamo 'skip' vezu
+
         self.shortcut = nn.Sequential()
         if stride != 1 or in_channels != out_channels:
             self.shortcut = nn.Sequential(
@@ -38,18 +37,16 @@ class MITBIHNet(nn.Module):
             nn.BatchNorm1d(32),
             nn.ReLU()
         )
-        
-        # Rezidualni blokovi sa postepenim povećanjem broja kanala
+
         self.layer1 = ResidualBlock1D(32, 32, stride=1)
-        self.pool1 = nn.MaxPool1d(kernel_size=5, stride=2, padding=2) 
-        
+        self.pool1 = nn.MaxPool1d(kernel_size=5, stride=2, padding=2)
+
         self.layer2 = ResidualBlock1D(32, 64, stride=1)
         self.pool2 = nn.MaxPool1d(kernel_size=5, stride=2, padding=2)
-        
+
         self.layer3 = ResidualBlock1D(64, 128, stride=1)
         self.pool3 = nn.AdaptiveAvgPool1d(1)
-        
-        # Klasifikacioni sloj
+
         self.fc = nn.Sequential(
             nn.Linear(128, 32),
             nn.ReLU(),
@@ -82,12 +79,11 @@ class MITBIH_CNN_GRU(nn.Module):
         
         self.layer2 = ResidualBlock1D(32, 64, stride=1)
         self.pool2 = nn.MaxPool1d(kernel_size=5, stride=2, padding=2)
-        
-        # Jednosmerni GRU Blok
+
         self.gru = nn.GRU(
-            input_size=64, 
-            hidden_size=hidden_size, 
-            num_layers=num_layers, 
+            input_size=64,
+            hidden_size=hidden_size,
+            num_layers=num_layers,
             batch_first=True,
             bidirectional=False
         )
@@ -113,8 +109,7 @@ class MITBIH_CNN_GRU(nn.Module):
 class MITBIH_BiGRU_Max(nn.Module):
     def __init__(self, hidden_size=64, num_layers=1):
         super(MITBIH_BiGRU_Max, self).__init__()
-        
-        # 1. CNN baza (zadržana stabilna dubina kanala do 64)
+
         self.init_conv = nn.Sequential(
             nn.Conv1d(1, 32, kernel_size=5, stride=1, padding=2),
             nn.BatchNorm1d(32),
@@ -122,20 +117,18 @@ class MITBIH_BiGRU_Max(nn.Module):
         )
         self.layer1 = ResidualBlock1D(32, 32, stride=1)
         self.pool1 = nn.MaxPool1d(kernel_size=5, stride=2, padding=2)
-        
+
         self.layer2 = ResidualBlock1D(32, 64, stride=1)
         self.pool2 = nn.MaxPool1d(kernel_size=5, stride=2, padding=2)
-        
-        # 2. Dvosmerni GRU (Vraćeno čvrsto na stare podrazumevane parametre)
+
         self.gru = nn.GRU(
-            input_size=64, 
-            hidden_size=hidden_size, 
-            num_layers=num_layers, 
+            input_size=64,
+            hidden_size=hidden_size,
+            num_layers=num_layers,
             batch_first=True,
-            bidirectional=True 
+            bidirectional=True
         )
-        
-        
+
         self.fc = nn.Sequential(
             nn.Linear(hidden_size * 2, 32),
             nn.ReLU(),
@@ -150,8 +143,6 @@ class MITBIH_BiGRU_Max(nn.Module):
         
         x = x.permute(0, 2, 1)
         out, _ = self.gru(x)
-        
-        # Global Max Pooling preko vremenske ose
         out, _ = torch.max(out, dim=1)
         
         x = self.fc(out)
