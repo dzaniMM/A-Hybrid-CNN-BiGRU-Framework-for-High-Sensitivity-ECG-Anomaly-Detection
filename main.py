@@ -63,11 +63,11 @@ def main():
         return [
             MITBIHNet().to(device),          # istreniran ranije, arhiviran checkpoint
             MITBIH_CNN_GRU(hidden_size=64, num_layers=1).to(device),  # istreniran ranije, arhiviran checkpoint
-            #MITBIH_BiGRU_Max(hidden_size=64, num_layers=1).to(device)  # aktivni eksperiment
+            MITBIH_BiGRU_Max(hidden_size=64, num_layers=1).to(device)  # aktivni eksperiment
             ]
         
     # Definišemo dve vrste loss funkcija
-    alpha_weights = torch.tensor([0.5, 4.0, 2.5, 8.5, 2.5]).to(device)
+    alpha_weights = torch.tensor([1.0, 2.5, 2.0, 4.0, 2.0]).to(device)
     funkcije_gubitka = [
         {"naziv": "CrossEntropy", "loss_fn": nn.CrossEntropyLoss()},
         {"naziv": "FocalLoss", "loss_fn": FocalLoss(alpha=alpha_weights, gamma=1, reduction='mean')}
