@@ -6,18 +6,9 @@ Ovaj repozitorijum sadrži izvorni kôd i skripte za treniranje i evaluaciju hib
 
 ### Instalacija i Priprema Okruženja
 
-### 1. Kloniranje projekta i kreiranje virtuelnog okruženja
-```bash
-git clone <url-tvog-repozitorijuma>
-cd projekat_neuronske
-python3 -m venv cuda_venv
-source cuda_venv/bin/activate
-# Za sisteme sa NVIDIA GPU podrškom (CUDA 12.1):
-pip install torch torchvision torchaudio --index-url [https://download.pytorch.org/whl/cu121](https://download.pytorch.org/whl/cu121)
+### 1. Kloniranje projekta 
 
-# Za instalaciju ostalih zavisnosti:
-pip install pandas numpy scikit-learn matplotlib tqdm ipywidgets
-```
+
 
 projekat_neuronske/
 ├── data/

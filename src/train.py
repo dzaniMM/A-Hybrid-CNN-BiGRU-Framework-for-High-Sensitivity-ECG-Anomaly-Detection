@@ -29,9 +29,6 @@ def train_epoch(model, dataloader, criterion, optimizer, device, scheduler=None)
         optimizer.step()
         
         
-        if scheduler is not None:
-            scheduler.step()
-        
         # Praćenje statistike
         running_loss += loss.item() * inputs.size(0)
         _, predicted = outputs.max(1)
@@ -40,6 +37,9 @@ def train_epoch(model, dataloader, criterion, optimizer, device, scheduler=None)
         
         # Osvežavanje informacija na progress bar-u
         progress_bar.set_postfix(loss=loss.item(), acc=100.0 * correct / total)
+
+    if scheduler is not None:
+            scheduler.step()
         
     epoch_loss = running_loss / total
     epoch_acc = 100.0 * correct / total
@@ -103,17 +103,7 @@ def run_training(model, train_loader, test_loader, epochs, lr, device, criterion
                 
                 all_preds.extend(preds.cpu().numpy())
                 all_labels.extend(labels.numpy())
-        
-        # Računamo F1-score za SVAKU klasu pojedinačno: [N, S, V, F, Q]
-        f1_po_klasama = f1_score(all_labels, all_preds, average=None, zero_division=0)
-        
-        # Hirurški fokus: Ignorišemo N (indeks 0), a klasama V (indeks 2) i F (indeks 3) dajemo DUPLO veći značaj
-        f1_s = f1_po_klasama[1]
-        f1_v = f1_po_klasama[2]
-        f1_f = f1_po_klasama[3]
-        f1_q = f1_po_klasama[4]
-        
-  
+    
         
         # Računamo i standardni macro za logove (čisto da imaš uvid)
         standardni_macro_f1 = f1_score(all_labels, all_preds, labels=[1, 2, 3, 4], average='macro', zero_division=0)
@@ -123,7 +113,6 @@ def run_training(model, train_loader, test_loader, epochs, lr, device, criterion
         
         print(f"Trening - Gubitak: {train_loss:.4f}, Tačnost: {train_acc:.2f}%, Trenutni LR: {trenutni_lr:.6f}")
         print(f"Test     - Gubitak: {test_loss:.4f}, Tačnost: {test_acc:.2f}%")
-        print(f"F1 po klasama -> S: {f1_s:.4f} | V (Kritična): {f1_v:.4f} | F (Fusion): {f1_f:.4f} | Q: {f1_q:.4f}")
         
         # Čuvanje na osnovu našeg pooštrenog kriterijuma
         if standardni_macro_f1 > best_custom_f1:
